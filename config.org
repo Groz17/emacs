@@ -1116,7 +1116,11 @@ https://github.com/isamert/corg.el
 )
 #+end_src
 
-*** Diminish Org Indent Mode
+** Hyperlink Type
+#+begin_src elisp
+(require 'ol-man)
+#+end_src
+** Diminish Org Indent Mode
 Removes "Ind" from showing in the modeline.
 
 #+begin_src elisp
@@ -1124,7 +1128,7 @@ Removes "Ind" from showing in the modeline.
 (eval-after-load 'org-indent '(diminish 'org-indent-mode))
 #+end_src
 
-*** Org Level Headers
+** Org Level Headers
 #+begin_src elisp
 (custom-set-faces
  '(org-level-1 ((t (:inherit outline-1 :height 1.7))))
@@ -1136,7 +1140,7 @@ Removes "Ind" from showing in the modeline.
  '(org-level-7 ((t (:inherit outline-5 :height 1.1)))))
 #+end_src
 
-*** Source Code Block Tag Expansion
+** Source Code Block Tag Expansion
 Org-tempo is not a separate package but a module within org that can be enabled.  Org-tempo allows for '<s' followed by TAB to expand to a begin_src tag.  Other expansions available include:
 
 | Typing the below + TAB | Expands to ...                           |
@@ -1183,7 +1187,7 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
 #+end_src
 
 
-*** ORG AGENDA
+** ORG AGENDA
 #+begin_src elisp
 (with-eval-after-load 'org
   (setq org-agenda-files (list org-directory ;; "~/dots"
@@ -1200,7 +1204,7 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
 
 #+end_src
 
-**** Configure custom agenda views
+** Configure custom agenda views
 #+begin_src elisp
 (setq org-agenda-custom-commands
       '(("d" "Dashboard"
@@ -1250,7 +1254,7 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
      (org-agenda-files org-agenda-files)))))))
 #+end_src
 
-*** ORG BABEL
+** ORG BABEL
 #+begin_src elisp
 (setq org-confirm-babel-evaluate nil)
 ;;(use-package ob-mermaid)
@@ -1293,7 +1297,7 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
 
 #+end_src
 
-**** Neovim
+*** Neovim
 #+begin_src elisp
 (defun org-babel-execute:vimrc (body params)
   "Execute VimL BODY according to PARAMS."
@@ -1332,7 +1336,7 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
   (add-to-list 'org-src-lang-modes '("nlua" . lua)))
 #+end_src
 
-*** TODO Auto-tangle
+** TODO Auto-tangle
 Also tangle when file's content externally modified (by command/LLM, ...), maybe use system'd path and modify AGENTS.md
 #+begin_src elisp
 ;; Automatically tangle our dotfiles when we save them
@@ -1352,7 +1356,7 @@ Also tangle when file's content externally modified (by command/LLM, ...), maybe
 
 #+end_src
 
-*** IMAGES
+** IMAGES
 #+begin_src elisp
 (setq org-image-actual-width '(1200))  ;; so i can use :width attribute
 (setq org-startup-with-inline-images t) ;; would be nice if automatically open if over line like neovim/snacks
@@ -1362,7 +1366,7 @@ Also tangle when file's content externally modified (by command/LLM, ...), maybe
 #+end_src
 
 
-*** Settings
+** Settings
 #+begin_src elisp
 (setq org-edit-src-content-indentation 0) ;; Set src block automatic indent to 0 instead of 2.
 
