@@ -1190,7 +1190,6 @@ echo map(systemlist("rg --type-list"),{_,line->{(line->split(":")[0]):substitute
             (if (char-equal c ?<) t (,electric-pair-inhibit-predicate c))))))
 #+end_src
 
-
 ** ORG AGENDA
 #+begin_src elisp
 (with-eval-after-load 'org
@@ -1369,10 +1368,10 @@ Also tangle when file's content externally modified (by command/LLM, ...), maybe
 (setq org-latex-pdf-process '("tectonic -X compile --outdir=%o -Z shell-escape -Z continue-on-errors %f"))
 #+end_src
 
-
 ** Settings
 #+begin_src elisp
 (setq org-edit-src-content-indentation 0) ;; Set src block automatic indent to 0 instead of 2.
+(setq org-special-ctrl-a/e nil)
 
 (setq-default major-mode 'org-mode)
  ;; (setq initial-buffer-choice "~/notes.org")
@@ -2813,7 +2812,7 @@ key-quiz-use-mode
 ** TODO anki editor
 make ignored headers greyed out
  org-queue 
-#+begin_src elisp
+#+begin_src elisp :tangle no
 (use-package org-srs
 :ensure (:host github :repo "bohonghuang/org-srs")
   :hook (org-mode . org-srs-embed-overlay-mode)
@@ -2823,6 +2822,9 @@ make ignored headers greyed out
          ("<f7>" . org-srs-review-rate-hard)
          ("<f8>" . org-srs-review-rate-again)))
 
+#+end_src
+
+#+begin_src elisp
 ;; bold for cloze?
 (use-package org-anki
 :ensure (:host github :repo "eyeinsky/org-anki")
