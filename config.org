@@ -3636,8 +3636,14 @@ https://github.com/ecraven/ivy-pass
 )
 #+end_src
 
-#+begin_src elisp :tangle no
-(use-package emacs-everywhere)
+#+begin_src elisp
+;; (use-package emacs-everywhere)
+(use-package wiktionary-bro
+  :commands (wiktionary-bro-at-point wiktionary-bro-dwim)
+  :init
+  (with-eval-after-load 'evil
+    (evil-define-key '(normal visual) 'global
+      (kbd "SPC w") #'wiktionary-bro-dwim)))
 #+end_src
 
 #+begin_src elisp
