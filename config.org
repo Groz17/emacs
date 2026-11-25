@@ -734,6 +734,95 @@ Autodetect language
 
 #+end_src
 
+** Sanscript
+
+#+begin_src elisp
+(defvar gz/sanscript-from "bengali")
+(defvar gz/sanscript-to "devanagari")
+
+(defun gz/sanscript-schemes ()
+  "Return the schemes supported by the installed sanscript CLI."
+  (with-temp-buffer
+    (let ((status (call-process "sanscript" nil t nil "--help")))
+      (unless (and (integerp status) (= status 0))
+        (user-error "Could not read schemes from sanscript --help"))
+      (goto-char (point-min))
+      (unless (search-forward "Supported scripts/schemes:" nil t)
+        (user-error "Could not parse schemes from sanscript --help"))
+      (let ((start (point)))
+        (unless (search-forward "Input can be:" nil t)
+          (user-error "Could not parse schemes from sanscript --help"))
+        (let ((section (buffer-substring-no-properties
+                        start (- (point) (length "Input can be:")))))
+          (setq section
+                (replace-regexp-in-string
+                 "^[ \t]*-[ \t]*[[:alpha:]][[:alpha:] ]*:[ \t]*" ""
+                 section))
+          (let ((schemes
+                 (seq-filter
+                  (lambda (word)
+                    (string-match-p "\\`[a-z][a-z0-9_]*\\'" word))
+                  (split-string
+                   (replace-regexp-in-string "[^[:alnum:]_]+" " " section)
+                   "[ \t\n]+" t))))
+            (unless schemes
+              (user-error "No schemes found in sanscript --help"))
+            schemes))))))
+
+(defun gz/sanscript-transliterate (prefix)
+  "Transliterate the region or word at point using the sanscript CLI."
+  (interactive "P")
+  (unless (executable-find "sanscript")
+    (user-error "Cannot find the sanscript executable"))
+  (let ((bounds (if (use-region-p)
+                    (cons (region-beginning) (region-end))
+                  (bounds-of-thing-at-point 'word))))
+    (unless bounds
+      (user-error "Select text or place point on a word"))
+    (let* ((beg (copy-marker (car bounds)))
+           (end (copy-marker (cdr bounds) t))
+           (schemes (gz/sanscript-schemes))
+           (from (if prefix
+                     (completing-read "Transliterate from: " schemes nil t nil nil
+                                      gz/sanscript-from)
+                   "bengali"))
+           (to (completing-read "Transliterate to: " schemes nil t nil nil
+                                gz/sanscript-to))
+           (output-buffer (generate-new-buffer " *sanscript-output*"))
+           status)
+    (setq gz/sanscript-from from
+          gz/sanscript-to to)
+    (unwind-protect
+        (let ((input (buffer-substring-no-properties beg end)))
+          (with-temp-buffer
+            (insert input)
+            (let ((coding-system-for-read 'utf-8-unix)
+                  (coding-system-for-write 'utf-8-unix))
+              (setq status
+                    (call-process-region
+                     (point-min) (point-max) "sanscript" nil
+                     (list output-buffer t) nil
+                     "--from" from
+                     "--to" to
+                     "--input-file" "-"))))
+          (unless (and (integerp status) (= status 0))
+            (user-error "sanscript failed (%s): %s"
+                        status
+                        (with-current-buffer output-buffer
+                          (string-trim (buffer-string)))))
+          (let ((result (with-current-buffer output-buffer
+                          (replace-regexp-in-string "\r?\n\\'" "" (buffer-string)))))
+            (save-excursion
+              (delete-region beg end)
+              (goto-char beg)
+              (insert result)))
+          (message "Transliterated %s to %s"
+                   from to))
+      (set-marker beg nil)
+      (set-marker end nil)
+      (kill-buffer output-buffer)))))
+#+end_src
+
 ** Any-IPA
 #+begin_src elisp
 (defun gz/region-to-ipa (start end)
@@ -873,6 +962,7 @@ See emacs messages as OS notifications when not focused
 
   (evil-define-key '(normal visual) 'global (kbd "<leader>b") #'gz/bangla-ipa-at-point-or-region)
   (evil-define-key '(normal visual) 'global (kbd "<leader>i") #'gz/region-to-ipa)
+  (evil-define-key '(normal visual) 'global (kbd "<leader>s") #'gz/sanscript-transliterate)
   (evil-define-key 'visual 'global (kbd "<leader>l") #'gz/transliterate-to-latin)
   )
 #+end_src
