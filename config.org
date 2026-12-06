@@ -931,6 +931,17 @@ See emacs messages as OS notifications when not focused
 
 (advice-add 'message :after #'my/notify-emacs-message)
 #+end_src
+
+** Timer
+#+begin_src elisp
+(defun my/remind (minutes message)
+  (interactive "nRemind me in how many minutes? \nsReminder: ")
+  (run-at-time
+   (format "%d min" minutes)
+   nil
+   (lambda (msg) (message "⏰ %s" msg))
+   message))
+#+end_src
 * VIM PARITY
 
 #+begin_src elisp
@@ -2210,6 +2221,7 @@ evil-toggle-key
   ;; would be cool if worked in visual mode ala narrowing
   ;; also match modes (if insert stays in insert) in both editors
   ;; also support current windows/session
+  ;; make it work in visual mode (same selection on vim)
   "&"
   '((lambda ()
       (interactive)
@@ -2471,7 +2483,8 @@ org-mode agenda here?
   ;; https://www.reddit.com/r/emacs/comments/1f068oi/i_have_commissioned_an_artist_to_draw_an_emacs/
   (setq dashboard-startup-banner "~/.config/emacs/images/emacs-dragon-small.png")  ;; use custom image as banner
   (setq dashboard-center-content t) ;; set to 't' for centered content
-  (setq dashboard-items '((recents . 5)
+  (setq dashboard-items '((agenda . 5)
+                          (recents . 5)
                           (bookmarks . 3)
                           (projects . 3)
                           (registers . 3)))
