@@ -734,6 +734,187 @@ Autodetect language
 
 #+end_src
 
+** CAMeL Tools
+
+#+begin_src elisp
+(defvar gz/camel-tools-database "calima-msa-r13")
+(defvar gz/camel-tools-transliteration-scheme "ar2bw")
+
+(defun gz/camel-tools--text-bounds ()
+  "Return the active region or word at point."
+  (or (and (use-region-p)
+           (cons (region-beginning) (region-end)))
+      (bounds-of-thing-at-point 'word)
+      (user-error "Select text or place point on a word")))
+
+(defun gz/camel-tools--check-command (command)
+  "Signal a user error if COMMAND is unavailable."
+  (unless (executable-find command)
+    (user-error "Cannot find the %s executable" command)))
+
+(defun gz/camel-tools--transform (command &rest args)
+  "Replace the selected text or word with COMMAND's output."
+  (gz/camel-tools--check-command command)
+  (let* ((bounds (gz/camel-tools--text-bounds))
+         (output (generate-new-buffer " *camel-tools-output*"))
+         status result)
+    (unwind-protect
+        (progn
+          (let ((coding-system-for-read 'utf-8-unix)
+                (coding-system-for-write 'utf-8-unix))
+            (setq status
+                  (apply #'call-process-region
+                         (car bounds) (cdr bounds) command nil output nil args)))
+          (unless (and (integerp status) (= status 0))
+            (user-error "%s failed (%s): %s"
+                        command status
+                        (with-current-buffer output
+                          (string-trim (buffer-string)))))
+          (setq result
+                (with-current-buffer output
+                  (replace-regexp-in-string "\r?\n\\'" "" (buffer-string))))
+          (save-excursion
+            (delete-region (car bounds) (cdr bounds))
+            (goto-char (car bounds))
+            (insert result))
+          (message "Processed text with %s" command))
+      (when (buffer-live-p output)
+        (kill-buffer output)))))
+
+(defun gz/camel-tools--display-output (command &rest args)
+  "Run COMMAND with ARGS and display its output."
+  (gz/camel-tools--check-command command)
+  (let ((output (get-buffer-create "*CAMeL Tools*")))
+    (with-current-buffer output
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (let ((status (apply #'call-process command nil output nil args)))
+          (unless (and (integerp status) (= status 0))
+            (user-error "%s failed (%s): %s"
+                        command status (string-trim (buffer-string))))))
+      (goto-char (point-min)))
+    (display-buffer output)))
+
+(defun gz/camel-tools-clean ()
+  "Clean selected Arabic text with camel_arclean."
+  (interactive)
+  (gz/camel-tools--transform "camel_arclean"))
+
+(defun gz/camel-tools-tokenize ()
+  "Tokenize selected text with camel_word_tokenize."
+  (interactive)
+  (gz/camel-tools--transform "camel_word_tokenize"))
+
+(defun gz/camel-tools-dediacritize (prefix)
+  "Remove diacritics with camel_dediac; with PREFIX, choose an encoding."
+  (interactive "P")
+  (gz/camel-tools--transform
+   "camel_dediac"
+   "-s"
+   (if prefix
+       (completing-read "Input encoding: "
+                        '("ar" "bw" "safebw" "xmlbw" "hsb") nil t)
+     "ar")))
+
+(defun gz/camel-tools-diacritize (prefix)
+  "Diacritize selected Arabic text; with PREFIX, choose a database."
+  (interactive "P")
+  (let ((database
+         (if prefix
+             (read-string "Morphology database: " gz/camel-tools-database)
+           gz/camel-tools-database)))
+    (setq gz/camel-tools-database database)
+    (gz/camel-tools--transform "camel_diac" "-d" database)))
+
+(defun gz/camel-tools-transliterate ()
+  "Transliterate selected text with a chosen CAMeL Tools scheme."
+  (interactive)
+  (gz/camel-tools--check-command "camel_transliterate")
+  (let ((schemes
+         (with-temp-buffer
+           (let ((status (call-process "camel_transliterate" nil t nil "--list")))
+             (unless (and (integerp status) (= status 0))
+               (user-error "Could not read schemes from camel_transliterate --list"))
+             (let (found)
+               (goto-char (point-min))
+               (while (re-search-forward
+                       "^\\([[:alnum:]_]+\\)[ \t]+[^ \t\n]" nil t)
+                 (push (match-string-no-properties 1) found))
+               (nreverse found))))))
+    (unless schemes
+      (user-error "No schemes found in camel_transliterate --list"))
+    (let ((scheme (completing-read "Transliteration scheme: "
+                                   schemes nil t nil nil
+                                   gz/camel-tools-transliteration-scheme)))
+      (setq gz/camel-tools-transliteration-scheme scheme)
+      (gz/camel-tools--transform "camel_transliterate" "-s" scheme))))
+
+(defun gz/camel-tools-morphology-analyze (prefix)
+  "Analyze selected, space-tokenized text; separate punctuation.
+With PREFIX, choose a morphology database."
+  (interactive "P")
+  (gz/camel-tools--check-command "camel_morphology")
+  (let* ((bounds (gz/camel-tools--text-bounds))
+         (database
+          (if prefix
+              (read-string "Morphology database: " gz/camel-tools-database)
+            gz/camel-tools-database))
+         (source (current-buffer))
+         (output (get-buffer-create "*CAMeL Morphology*"))
+         status)
+    (setq gz/camel-tools-database database)
+    (with-current-buffer output
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (let ((coding-system-for-read 'utf-8-unix)
+              (coding-system-for-write 'utf-8-unix))
+          (setq status
+                (with-current-buffer source
+                  (call-process-region
+                   (car bounds) (cdr bounds) "camel_morphology" nil output nil
+                   "analyze" "-d" database))))
+        (unless (and (integerp status) (= status 0))
+          (user-error "camel_morphology failed (%s): %s"
+                      status (string-trim (buffer-string))))
+        (goto-char (point-min))))
+    (display-buffer output)))
+
+(defun gz/camel-tools-data-list ()
+  "List available CAMeL Tools data packages."
+  (interactive)
+  (gz/camel-tools--display-output "camel_data" "--list"))
+
+(defun gz/camel-tools-data-install ()
+  "Install a CAMeL Tools data package."
+  (interactive)
+  (let ((package (read-string "CAMeL data package: ")))
+    (when (string-empty-p package)
+      (user-error "A CAMeL data package name is required"))
+    (gz/camel-tools--display-output "camel_data" "--install" package)))
+
+(defun gz/camel-tools-data-update ()
+  "Update the CAMeL Tools data package list."
+  (interactive)
+  (gz/camel-tools--display-output "camel_data" "--update"))
+
+(transient-define-prefix gz/camel-tools-menu ()
+  "Arabic text tools from CAMeL Tools."
+  [["Text"
+    ("c" "Clean Arabic" gz/camel-tools-clean)
+    ("w" "Word tokenize" gz/camel-tools-tokenize)
+    ("d" "Remove diacritics" gz/camel-tools-dediacritize)
+    ("a" "Add diacritics" gz/camel-tools-diacritize)
+    ("t" "Transliterate" gz/camel-tools-transliterate)]
+   ["Morphology"
+    ("m" "Analyze" gz/camel-tools-morphology-analyze)]
+   ["Data"
+    ("l" "List packages" gz/camel-tools-data-list)
+    ("i" "Install package" gz/camel-tools-data-install)
+    ("u" "Update package list" gz/camel-tools-data-update)]])
+
+(global-set-key (kbd "C-c M-a") #'gz/camel-tools-menu)
+#+end_src
+
 ** Sanscript
 
 #+begin_src elisp
