@@ -21,7 +21,8 @@
      default))
  '(safe-local-variable-directories `(,(expand-file-name "~/dots")))
  '(safe-local-variable-values
-   '((eval let ((buf (current-buffer)))
+   '((my-gptel-disabled . t)
+     (eval let ((buf (current-buffer)))
 	   (advice-add 'org-set-property :after
 		       (lambda (&rest _)
 			 (when (eq (current-buffer) buf)

@@ -3069,7 +3069,17 @@ https://github.com/karthink/gptel/issues/165
   (add-hook 'gptel-post-response-functions 'gptel-end-of-response)
 
 #+end_src
+***** Disable
+#+begin_src elisp
+(defvar-local my-gptel-disabled nil)
 
+(defun my-gptel-send-guard (&rest _)
+  (when my-gptel-disabled
+    (user-error "GPTel is disabled in this directory")))
+
+(with-eval-after-load 'gptel
+  (advice-add 'gptel-send :before #'my-gptel-send-guard))
+#+end_src
 ***** Presets
 #+begin_src elisp
 (gptel-make-preset 'explain
@@ -3758,3 +3768,10 @@ https://github.com/ecraven/ivy-pass
 (org-draw-copy-url nil)
   )
 #+end_src
+
+#+begin_src elisp
+(use-package elff
+  :ensure (:host github :repo "aatmunbaxi/elff"
+           :files ("elff*.el") :depth 1))
+#+end_src
+
