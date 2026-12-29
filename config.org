@@ -3956,3 +3956,14 @@ https://github.com/ecraven/ivy-pass
            :files ("elff*.el") :depth 1))
 #+end_src
 
+
+#+begin_src elisp
+(use-package as-org
+  :ensure t
+  :defer t)
+#+end_src
+
+#+begin_src elisp
+(use-package pandoc-mode
+  :ensure (:host github :repo "joostkremers/pandoc-mode"))
+#+end_src
